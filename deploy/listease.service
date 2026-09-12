@@ -1,0 +1,20 @@
+# Copy to /etc/systemd/system/listease.service, then: systemctl enable --now listease
+#
+# DynamicUser makes systemd invent a throwaway user for us, so there is nobody to create
+# and nothing to chown. StateDirectory makes /var/lib/listease, owned by that user, and
+# tells the app where it is. The rest of the filesystem is read-only to the service.
+
+[Unit]
+Description=ListEase grocery list
+After=network.target
+
+[Service]
+WorkingDirectory=/srv/listease
+# Check `which node` if this path is wrong
+ExecStart=/usr/bin/node server.js
+DynamicUser=yes
+StateDirectory=listease
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
