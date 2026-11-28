@@ -1,0 +1,41 @@
+# The whole server. Copy to /etc/caddy/Caddyfile, set your domain, then: systemctl reload caddy
+#
+# Caddy gets and renews the HTTPS certificate by itself and serves the files in public/.
+# There is no app server, no API and no data on this machine: the list lives on the phone.
+
+list.example.com {
+	root * /srv/listease/public
+	file_server
+
+	# Reading files is the only thing this site does.
+	@other not method GET HEAD
+	respond @other 405
+
+	header {
+		# Only load code, styles, images and the manifest from this site. No inline
+		# scripts, no eval, no plugins, no frames, no form posts, no <base> tricks.
+		Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+		# Never talk to this domain over plain http again (two years).
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+
+		# Trust the Content-Type we send, never guess it.
+		X-Content-Type-Options "nosniff"
+
+		# Do not tell other sites where you came from.
+		Referrer-Policy "no-referrer"
+
+		# Keep other windows and other sites away from this page and its files.
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+
+		# The app needs no hardware.
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+
+		# The phone keeps its own copy (sw.js), so always check with us before reusing ours.
+		Cache-Control "no-cache"
+
+		# Do not advertise the server software.
+		-Server
+	}
+}

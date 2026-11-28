@@ -1,25 +1,30 @@
-// Keeps the app opening with no signal: hand over the copy we have, then quietly fetch a
-// fresh one for next time. So a deploy shows up the second time the app is opened.
+// Makes the app open with no network and without asking the server for anything.
+// Every file is stored on the phone when the app is installed and served from there.
+// To ship a change: edit the files, bump VERSION, deploy. The phone notices this file
+// changed, fetches everything once, and shows the new version the next time it opens.
 
-self.addEventListener("fetch", function (e) {
-  if (e.request.method !== "GET") return;			// Saving the list must reach the server
-  if (e.request.url.indexOf("/api/") > -1) return;		// So must reading it
-  e.respondWith(cached(e.request));				// The app itself can come from the cache
+var VERSION = "1";
+var FILES = ["/", "/style.css", "/app.js", "/manifest.json", "/icon-180.png"];
+
+self.addEventListener("install", function (e) {
+  self.skipWaiting();							// Take over as soon as the files are in
+  e.waitUntil(caches.open(VERSION).then(function (cache) {
+    return cache.addAll(FILES);						// Fetch every file once
+  }));
 });
 
-function cached(request) {
-  var fresh = fetch(request).then(function (res) {
-    var copy = res.clone();					// Copy it before the page drinks it
-    if (res.ok) {
-      caches.open("listease").then(function (cache) {
-        cache.put(request, copy);				// Keep it for next time
-      });
-    }
-    return res;
-  }).catch(function () {});					// No signal, so nothing to freshen
+self.addEventListener("activate", function (e) {
+  e.waitUntil(caches.keys().then(function (names) {
+    return Promise.all(names.filter(function (name) {
+      return name !== VERSION;						// Any older version
+    }).map(function (name) {
+      return caches.delete(name);					// Throw it away
+    }));
+  }));
+});
 
-  return caches.match(request).then(function (hit) {
-    if (hit) return hit;					// Hand over what we already have
-    return fresh;						// Nothing cached yet, so wait for the network
-  });
-}
+self.addEventListener("fetch", function (e) {
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+    return hit || fetch(e.request);					// From the phone, or the network if it is not stored
+  }));
+});
