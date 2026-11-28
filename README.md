@@ -3,12 +3,13 @@
 One list, on one iPhone. Tap an item to tick it off, ticked items sink to the bottom,
 and it works with no signal. Installs to the Home Screen.
 
-The list never leaves the phone. The server hands out six static files and nothing else.
+The list never leaves the phone. The host hands out six static files, behind a password,
+and nothing else.
 
 ## Files
 
 ```
-Caddyfile                  the whole server: HTTPS, static files, security headers
+public/.htaccess           the whole server config: password, HTTPS, security headers
 public/index.html          the page
 public/app.js              the app: add, tick, delete, save to the phone
 public/style.css           how it looks, light and dark
@@ -17,33 +18,55 @@ public/manifest.json       name and icon for the Home Screen
 public/icon-180.png        the icon
 ```
 
-## Put it online
+## Put it online (OVH Starter web hosting)
 
-You need a server with ports 80 and 443 open and a domain pointing at it.
+Plain shared hosting is all this needs: Apache serving files. No CMS, no database,
+no PHP code of our own.
+
+1. **No WordPress.** When ordering, don't pick a module. If WordPress got installed
+   anyway, remove it in the OVH Control Panel (Web Cloud → Hosting plans → your plan →
+   *Modules in 1 click*), delete its database under *Databases*, and empty `www/`.
+2. **HTTPS.** In the same plan, under *Multisite*, make sure your domain points at
+   `www/` and has SSL (Let's Encrypt, free) turned on.
+3. **The password file.** On your computer (macOS has `htpasswd` built in):
+
+   ```sh
+   htpasswd -cB .htpasswd me          # "me" is the username; it asks for a password
+   ```
+
+   Pick a long password; your phone will remember it.
+4. **Point the config at it.** In `public/.htaccess`, change `LOGIN` in
+   `/home/LOGIN/.htpasswd` to your FTP login (shown under the *FTP-SSH* tab).
+5. **Upload** over SFTP (or FTPS, never plain FTP), using the details from the *FTP-SSH* tab:
+   - `.htpasswd` into your home folder, next to `www/`, **not** inside it
+   - everything in `public/`, including the hidden `.htaccess`, into `www/`
+     (replace OVH's placeholder `index.html`)
+6. Open `https://your.domain` in Safari on the phone, enter the password, then
+   Share → *Add to Home Screen*. Open the Home Screen app once while online so it can
+   store its files (it may ask for the password again; it has its own storage). After
+   that it opens from the icon and works with no signal.
+
+Check it from a computer:
 
 ```sh
-sudo apt install -y caddy              # or see caddyserver.com/docs/install
-sudo git clone https://github.com/bjornjulian00/ListEase2.git /srv/listease
-sudoedit /srv/listease/Caddyfile       # change list.example.com to your domain
-sudo cp /srv/listease/Caddyfile /etc/caddy/Caddyfile
-sudo systemctl reload caddy
+curl -sI https://your.domain/               # 401 and the security headers
+curl -sI -u me https://your.domain/         # 200 once you type the password
+curl -sI http://your.domain/                # 301 to https
 ```
 
-Caddy fetches the certificate on the first visit and renews it by itself.
-Then open the site in Safari on the phone and tap Share → *Add to Home Screen*.
-Always open it from the Home Screen icon (see *Where the list lives* for why).
-
-To check the headers: `curl -sI https://your.domain/`
+If the site shows a 500 error, the `AuthUserFile` path is wrong: use the full home
+path from the *FTP-SSH* tab.
 
 ## Changing the app
 
-Edit the files, bump `VERSION` at the top of `public/sw.js`, then on the server
-`cd /srv/listease && sudo git pull`. The phone notices `sw.js` changed, downloads the
-files once, and shows the new version next time it opens. If you forget to bump
-`VERSION`, the phone keeps the old files.
+Edit the files, bump `VERSION` at the top of `public/sw.js`, and upload the changed
+files to `www/`. The phone notices `sw.js` changed, downloads the files once, and shows
+the new version the next time it opens. If you forget to bump `VERSION`, the phone keeps
+the old files.
 
-To try it on a computer: `caddy file-server --root public --listen :8080`, then open
-http://localhost:8080 (service workers are allowed on localhost without HTTPS).
+To try it on a computer: `python3 -m http.server -d public 8080`, then open
+http://localhost:8080 (no password or headers locally; service workers are allowed on
+localhost without HTTPS).
 
 ## Why it is built this way
 
@@ -54,21 +77,21 @@ update. That is the opposite of a clean network footprint, and cookies are also 
 about 4 KB. `localStorage` is only ever read by the page itself and never sent anywhere.
 The list is plain json: `[{"text":"Milk","done":false}]`.
 
-**No app server, just Caddy.** There used to be a Node server with a `/api/list`
-endpoint storing the list on disk. With the data on the phone there is nothing for code
-on the server to do, so it is gone. Caddy only reads files from `public/`, answers
-anything but GET and HEAD with 405, and has no directory listings and no logs. Nothing on
-the server is secret and nothing can be written, so there is very little to attack. That
-is also why the password (basic auth) and fail2ban are gone: they protected the list,
-and the list is no longer there. Anyone who finds the domain gets an empty list of their
-own.
+**No app server, just a web host and a password.** There used to be a Node server
+with a `/api/list` endpoint storing the list on disk. With the data on the phone there
+is nothing for code on the server to do, so it is gone. Shared hosting means OVH patches
+the operating system and Apache, not you. The `.htaccess` asks for a password before
+handing out any file, only ever over HTTPS (plain http is redirected first), refuses
+anything but GET and HEAD, and hides dotfiles and folder listings. The password protects
+the app from strangers; your list is not on the server either way.
 
 **Almost no network traffic.** On install, `sw.js` stores every file on the phone.
 After that the app opens entirely from the phone; the only request it makes is iOS
-checking whether `sw.js` changed, which is answered with a few hundred bytes. No fonts,
-no analytics, no third-party anything.
+checking whether `sw.js` changed, which is answered with a few hundred bytes (or
+refused, if iOS has forgotten the password, in which case the app simply keeps the
+version it has). No fonts, no analytics, no third-party anything.
 
-**Strict security headers** (all in the `Caddyfile`, each one commented):
+**Strict security headers** (all in `public/.htaccess`, each one commented):
 
 | Header | What it stops |
 |---|---|
