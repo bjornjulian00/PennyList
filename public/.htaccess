@@ -1,0 +1,61 @@
+# The whole server config. OVH's Apache reads this file from www/ on every request.
+# It asks for the password, forces HTTPS, refuses anything but reading files and adds
+# strict security headers. There is no app server, no API and no data on the host:
+# the list lives on the phone.
+
+# ---- Password ----------------------------------------------------------------
+# Change LOGIN to your OVH FTP login. The password file sits outside www/ so it can
+# never be downloaded. See the README for making it. Plain http is let through only
+# so the rule below can send it to https: the password is never asked for unencrypted.
+<If "%{SERVER_PORT} == '80'">
+	Require all granted
+</If>
+<Else>
+	AuthType Basic
+	AuthName "ListEase"
+	AuthUserFile /home/LOGIN/.htpasswd
+	Require valid-user
+</Else>
+
+# ---- HTTPS and methods -------------------------------------------------------
+RewriteEngine On
+
+# Plain http goes to https before the password is ever asked for.
+RewriteCond %{SERVER_PORT} ^80$
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# Reading files is the only thing this site does.
+RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+RewriteRule ^ - [R=405,L]
+
+# Hide dotfiles such as this one. (The password block above would otherwise unhide them.)
+RewriteRule (^|/)\. - [F]
+
+# No folder listings.
+Options -Indexes
+
+# ---- Security headers --------------------------------------------------------
+<IfModule mod_headers.c>
+	# Only load code, styles, images and the manifest from this site. No inline
+	# scripts, no eval, no plugins, no frames, no form posts, no <base> tricks.
+	Header always set Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+	# Never talk to this domain over plain http again (two years).
+	Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains"
+
+	# Trust the Content-Type we send, never guess it.
+	Header always set X-Content-Type-Options "nosniff"
+
+	# Do not tell other sites where you came from.
+	Header always set Referrer-Policy "no-referrer"
+
+	# Keep other windows and other sites away from this page and its files.
+	Header always set Cross-Origin-Opener-Policy "same-origin"
+	Header always set Cross-Origin-Resource-Policy "same-origin"
+
+	# The app needs no hardware.
+	Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+
+	# The phone keeps its own copy (sw.js), so always check with us before reusing ours.
+	Header always set Cache-Control "no-cache"
+</IfModule>

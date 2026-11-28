@@ -7,7 +7,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#16a34a">
 <meta name="apple-mobile-web-app-title" content="List">	<!-- Name under the Home Screen icon -->
-<link rel="manifest" href="/manifest.json">		<!-- Opens full screen from the Home Screen -->
+<link rel="manifest" href="/manifest.json" crossorigin="use-credentials">	<!-- Full screen from the Home Screen; sends the password -->
+<meta name="apple-mobile-web-app-capable" content="yes">	<!-- Full screen even if iOS skips the manifest -->
 <link rel="apple-touch-icon" href="/icon-180.png">		<!-- The Home Screen icon -->
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
