@@ -17,14 +17,6 @@ function keep() {
   localStorage.setItem("list", JSON.stringify(items));		// Remember the list on the phone
 }
 
-function isDone(item) {
-  return item.done;						// Has it been ticked off?
-}
-
-function isNotDone(item) {
-  return !item.done;						// Is it still to do?
-}
-
 function tickedLast(a, b) {
   if (a.done === b.done) return 0;				// Both the same, so leave them be
   if (a.done) return 1;						// Ticked items sink
@@ -72,11 +64,6 @@ function draw() {
     list.appendChild(drawRow(order[i]));			// Add each row
   }
 
-  var done = items.filter(isDone).length;			// How many are ticked off
-  var clear = document.getElementById("clear");
-  clear.hidden = done === 0;					// Hide the button when nothing is ticked
-  clear.textContent = "Clear " + done + " done";
-
   document.getElementById("empty").hidden = items.length > 0;	// Only show the note when the list is empty
 }
 
@@ -111,11 +98,6 @@ document.getElementById("add").onsubmit = function (e) {
   what.value = "";						// Empty the box for the next item
   what.focus();							// Keep the keyboard up
   if (text) add(text);
-};
-
-document.getElementById("clear").onclick = function () {
-  items = items.filter(isNotDone);				// Drop every ticked item
-  changed();
 };
 
 draw();
