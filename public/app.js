@@ -43,13 +43,14 @@ function drawRow(item) {
   text.textContent = item.text;					// textContent, never innerHTML, so text stays text
   tick.appendChild(text);
 
+  row.appendChild(tick);
+  if (!item.done) return row;					// Only ticked items can be deleted
+
   var bin = document.createElement("button");			// The x on the right
   bin.className = "bin";
   bin.textContent = "×";
   bin.setAttribute("aria-label", "Delete " + item.text);
   bin.onclick = function () { remove(item); };			// Tap deletes the item
-
-  row.appendChild(tick);
   row.appendChild(bin);
   return row;
 }

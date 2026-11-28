@@ -3,7 +3,7 @@
 // To ship a change: edit the files, bump VERSION, deploy. The phone notices this file
 // changed, fetches everything once, and shows the new version the next time it opens.
 
-var VERSION = "2";
+var VERSION = "3";
 var FILES = ["/", "/style.css", "/app.js", "/manifest.json", "/icon-180.png"];
 
 self.addEventListener("install", function (e) {
