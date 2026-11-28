@@ -2,81 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Groceries</title>
+<title>ListEase</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#16a34a">
-<meta name="apple-mobile-web-app-capable" content="yes">		<!-- Open without Safari's chrome -->
-<meta name="apple-mobile-web-app-title" content="Groceries">		<!-- Name under the home screen icon -->
-<link rel="apple-touch-icon" href="/icon-180.png">			<!-- The home screen icon itself -->
-<style>
-  /* Colours, light and dark */
-  :root {
-    --bg: #f2f4f5;
-    --card: #ffffff;
-    --line: #e4e7e9;
-    --text: #14171a;
-    --dim: #6b7480;
-    --accent: #16a34a;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0e1113;
-      --card: #181c1f;
-      --line: #262c31;
-      --text: #e8ebee;
-      --dim: #8b949e;
-      --accent: #22c55e;
-    }
-  }
-
-  /* The three rows: header, scrolling list, add bar. 100dvh keeps the add bar
-     above the keyboard on iOS. 17px stops Safari zooming in on the text box. */
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 17px/1.35 -apple-system, sans-serif;
-  }
-  button, input { font: inherit; color: inherit; }
-
-  header { display: flex; align-items: baseline; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 18px 12px; }
-  h1 { margin: 0; font-size: 22px; font-weight: 650; }
-  #state { margin-left: auto; font-size: 13px; color: var(--dim); }
-
-  main { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
-
-  /* One card, one row per item, 56px tall so it is easy to hit */
-  ul { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; overflow: hidden; }
-  ul:empty { display: none; }
-  li { display: flex; align-items: center; border-top: 1px solid var(--line); }
-  li:first-child { border-top: 0; }
-
-  .tick { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px 8px 14px; background: none; border: 0; text-align: left; }
-  .box { flex: none; width: 25px; height: 25px; border: 2px solid var(--dim); border-radius: 50%; display: grid; place-items: center; font-size: 14px; color: transparent; }
-  .done .box { border-color: var(--accent); background: var(--accent); color: var(--card); }
-  .text { overflow-wrap: anywhere; }
-  .done .text { color: var(--dim); text-decoration: line-through; }
-  .bin { flex: none; width: 52px; align-self: stretch; background: none; border: 0; color: var(--dim); font-size: 26px; }
-
-  #empty { padding: 48px 20px; text-align: center; color: var(--dim); }
-  #clear { display: block; width: 100%; margin: 16px 0; padding: 12px; background: none; border: 0; color: var(--dim); font-size: 15px; }
-
-  form { display: flex; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-  input { flex: 1; min-width: 0; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  form button { flex: none; width: 54px; background: var(--accent); border: 0; border-radius: 12px; color: #fff; font-size: 28px; }
-</style>
+<meta name="apple-mobile-web-app-title" content="List">	<!-- Name under the Home Screen icon -->
+<link rel="manifest" href="/manifest.json">		<!-- Opens full screen from the Home Screen -->
+<link rel="apple-touch-icon" href="/icon-180.png">		<!-- The Home Screen icon -->
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
 </head>
 <body>
 
 <header>
-  <h1>Groceries</h1>
-  <span id="state"></span>
+  <h1>List</h1>
 </header>
 
 <main>
@@ -86,170 +25,9 @@
 </main>
 
 <form id="add">
-  <input id="what" placeholder="Add an item" autocomplete="off" enterkeyhint="done" required>
+  <input id="what" placeholder="Add an item" autocomplete="off" enterkeyhint="done" maxlength="200" required>
   <button type="submit" aria-label="Add">+</button>
 </form>
 
-<script>
-// ---- State ---------------------------------------------------------------
-
-var items = JSON.parse(localStorage.getItem("list") || "[]");	// The list as this phone knows it
-var saved = localStorage.getItem("saved") || "[]";		// The list as the server last confirmed it
-var sending = false;						// Is a save on its way?
-
-function isDone(item) {
-  return item.done;						// Has it been ticked off?
-}
-
-function isNotDone(item) {
-  return !item.done;						// Is it still to buy?
-}
-
-function tickedLast(a, b) {
-  if (a.done === b.done) return 0;				// Both the same, so leave them be
-  if (a.done) return 1;						// Ticked items sink
-  return -1;							// Unticked items rise
-}
-
-// ---- Display -------------------------------------------------------------
-
-function drawRow(item) {
-  var row = document.createElement("li");			// Make the row
-  if (item.done) row.className = "done";			// Strike it through once it is ticked
-
-  var tick = document.createElement("button");			// The whole row is the tap target
-  tick.className = "tick";
-  tick.onclick = function () { toggle(item); };			// Tap ticks the item off
-
-  var box = document.createElement("span");			// The circle on the left
-  box.className = "box";
-  box.textContent = "✓";					// A tick, invisible until the item is done
-  tick.appendChild(box);
-
-  var text = document.createElement("span");			// The words
-  text.className = "text";
-  text.textContent = item.text;					// textContent, so odd characters cannot break the page
-  tick.appendChild(text);
-
-  var bin = document.createElement("button");			// The x on the right
-  bin.className = "bin";
-  bin.textContent = "×";
-  bin.setAttribute("aria-label", "Delete " + item.text);
-  bin.onclick = function () { remove(item); };			// Tap deletes the item
-
-  row.appendChild(tick);
-  row.appendChild(bin);
-  return row;							// Hand the finished row back
-}
-
-function draw() {
-  var order = items.slice();					// Copy, so sorting does not move the real list
-  order.sort(tickedLast);					// Ticked items to the bottom
-
-  var list = document.getElementById("list");
-  list.textContent = "";					// Empty the list
-  for (var i = 0; i < order.length; i++) {			// For every item
-    list.appendChild(drawRow(order[i]));			// Add its row
-  }
-
-  var done = items.filter(isDone).length;			// How many are ticked off
-  var clear = document.getElementById("clear");
-  clear.hidden = done === 0;					// Hide the button when nothing is ticked
-  clear.textContent = "Clear " + done + " done";		// Say how many it will remove
-
-  document.getElementById("empty").hidden = items.length > 0;	// Only show the note when the list is empty
-  document.getElementById("state").textContent = "";		// Assume the server has our list
-  if (JSON.stringify(items) !== saved) {			// It does not
-    document.getElementById("state").textContent = "not saved";	// So admit it
-  }
-}
-
-// ---- Changes -------------------------------------------------------------
-
-function keep() {
-  localStorage.setItem("list", JSON.stringify(items));		// Remember the list on the phone
-  localStorage.setItem("saved", saved);				// Remember what the server has
-}
-
-function changed() {
-  keep();							// The phone must not forget
-  draw();							// Show it
-  save();							// Tell the server
-}
-
-function add(text) {
-  items.push({ text: text, done: false });			// New items go at the bottom
-  changed();
-}
-
-function toggle(item) {
-  item.done = !item.done;					// Tick or untick it
-  changed();
-}
-
-function remove(item) {
-  items.splice(items.indexOf(item), 1);				// Take it out of the list
-  changed();
-}
-
-// ---- The server ----------------------------------------------------------
-
-function save() {
-  if (sending) return;						// A save is already on its way
-  var body = JSON.stringify(items);				// Freeze what we are sending
-  if (body === saved) return;					// The server already has this list
-  sending = true;						// Nothing else may save until this comes back
-
-  fetch("/api/list", { method: "PUT", body: body }).then(function (res) {
-    if (!res.ok) throw new Error("refused");			// The server would not take it
-    saved = body;						// It has it now
-    sending = false;
-    keep();							// Remember that it is safe
-    draw();							// Drop the "not saved" mark
-    save();							// Send anything typed while this was away
-  }).catch(function () {
-    sending = false;						// Free to try again
-    draw();							// Leave the "not saved" mark up
-  });
-}
-
-function fetchList() {
-  fetch("/api/list").then(function (res) {
-    return res.json();						// Read the server's list
-  }).then(function (list) {
-    items = list;						// Take it as ours
-    saved = JSON.stringify(list);				// The server obviously has it
-    keep();
-    draw();
-  }).catch(function () {});					// No signal, so the phone's copy will do
-}
-
-// ---- Boot ----------------------------------------------------------------
-
-document.getElementById("add").onsubmit = function (e) {
-  e.preventDefault();						// No page reload
-  var what = document.getElementById("what");			// The text box
-  var text = what.value.trim();					// What was typed
-  what.value = "";						// Empty it for the next item
-  what.focus();							// Keep the keyboard up
-  if (text) add(text);						// Add it, unless it was blank
-};
-
-document.getElementById("clear").onclick = function () {
-  items = items.filter(isNotDone);				// Drop every ticked item
-  changed();
-};
-
-window.addEventListener("online", save);			// Signal is back, so save
-document.addEventListener("visibilitychange", save);		// App is back, so save
-
-draw();								// Show the phone's copy at once
-if (JSON.stringify(items) === saved) fetchList();		// Nothing waiting, so take the server's copy
-else save();							// We have changes the server never got
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js");			// Keeps the app opening with no signal
-}
-</script>
 </body>
 </html>
