@@ -1,6 +1,6 @@
 {
-  "name": "ListEase",
-  "short_name": "List",
+  "name": "Pennylist",
+  "short_name": "Pennylist",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

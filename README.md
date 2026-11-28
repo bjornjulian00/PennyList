@@ -1,4 +1,4 @@
-# ListEase
+# Pennylist
 
 One list, on one iPhone. Tap an item to tick it off, ticked items sink to the bottom,
 and it works with no signal. Installs to the Home Screen.

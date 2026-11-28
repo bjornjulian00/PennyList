@@ -113,7 +113,7 @@ function isDark() {
 
 function showTheme(theme) {
   if (theme) document.documentElement.dataset.theme = theme;	// The CSS follows this
-  document.getElementById("theme").textContent = isDark() ? "\u2600\uFE0E" : "\u263E\uFE0E";	// Sun to go light, moon to go dark
+  document.getElementById("theme").className = isDark() ? "dark" : "";	// Sun to go light, moon to go dark
 }
 
 document.getElementById("theme").onclick = function () {
