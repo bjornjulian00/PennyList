@@ -103,6 +103,30 @@ document.getElementById("add").onsubmit = function (e) {
 
 draw();
 
+// ---- Light and dark ------------------------------------------------------
+
+function isDark() {
+  var theme = document.documentElement.dataset.theme;		// What the toggle chose, if anything
+  if (theme) return theme === "dark";
+  return matchMedia("(prefers-color-scheme: dark)").matches;	// Otherwise whatever the phone is set to
+}
+
+function showTheme(theme) {
+  if (theme) document.documentElement.dataset.theme = theme;	// The CSS follows this
+  document.getElementById("theme").textContent = isDark() ? "\u2600\uFE0E" : "\u263E\uFE0E";	// Sun to go light, moon to go dark
+}
+
+document.getElementById("theme").onclick = function () {
+  var theme = isDark() ? "light" : "dark";			// The other one
+  localStorage.setItem("theme", theme);				// Remember it
+  showTheme(theme);
+};
+
+showTheme(localStorage.getItem("theme"));			// The last choice, or the phone's setting
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+  showTheme();							// The phone switched at sunset: fix the button
+});
+
 if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persist();					// Ask the phone not to clear the list to free space
 }
