@@ -8,7 +8,7 @@ A minimal web app list, stored on your device.
 * Strong web security measures (HSTS, CSP, denied permissions, etc).
 * Works offline (service worker cache).
 * Open source to prove my claims.
-* Server located in The Netherlands.
+* Server located in France.
 
 ## Files
 
