@@ -1,4 +1,4 @@
-# [Pennylist](pennylist.nl)
+# [Pennylist](https://pennylist.nl)
 
 A minimal web app list, stored on your device.
 
